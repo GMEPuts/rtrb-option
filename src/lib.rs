@@ -555,6 +555,19 @@ impl<T> Consumer<T> {
         }
     }
 
+    pub fn try_pop(&mut self) -> Option<T> {
+        if let Some(head) = self.next_head() {
+            // SAFETY: head points to an initialized slot.
+            let value = unsafe { self.buffer.slot_ptr(head).read() };
+            let head = self.buffer.increment1(head);
+            self.buffer.head.store(head, Ordering::Release);
+            self.cached_head.set(head);
+            Some(value)
+        } else {
+            None
+        }
+    }
+
     /// Attempts to read an element from the queue without removing it.
     ///
     /// # Errors
